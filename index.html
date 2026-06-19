@@ -1,0 +1,1757 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+  <title>AgriPrice AI</title>
+
+  <!-- ── PWA: Manifest & Icons ── -->
+  <link rel="manifest" href="manifest.json"/>
+  <link rel="icon" href="icons/favicon-32.png" sizes="32x32"/>
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png"/>
+
+  <!-- ── PWA: Theme & iOS standalone support ── -->
+  <meta name="theme-color" content="#1B4332"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <meta name="apple-mobile-web-app-title" content="AgriPrice"/>
+  <meta name="mobile-web-app-capable" content="yes"/>
+
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --green-deep: #1B4332; --green-mid: #2D6A4F; --green-light: #52B788;
+      --gold: #D4A017; --gold-light: #F5E6B2; --clay: #C17A3A; --clay-light: #F5DFC0;
+      --red-soft: #C0392B; --red-light: #FAD7D2;
+      --bg: #F8F5EE; --bg-card: #FFFFFF; --text-main: #1A1A1A; --text-muted: #6B7280; --border: #E5DDD0;
+    }
+    body { font-family: 'Plus Jakarta Sans', sans-serif; background: var(--bg); color: var(--text-main); min-height: 100vh; padding-bottom: 80px; }
+
+    /* ── AUTH SCREEN ── */
+    .auth-screen { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; background: var(--green-deep); }
+    .auth-logo { font-family: 'DM Serif Display', serif; font-size: 32px; color: var(--gold); margin-bottom: 6px; }
+    .auth-logo span { color: #fff; }
+    .auth-tagline { font-size: 13px; color: #9DB8AD; margin-bottom: 32px; text-align: center; }
+    .auth-card { background: #fff; border-radius: 20px; padding: 28px 24px; width: 100%; max-width: 400px; }
+    .auth-tabs { display: flex; background: var(--bg); border-radius: 10px; padding: 4px; margin-bottom: 22px; }
+    .auth-tab { flex: 1; padding: 8px; text-align: center; font-size: 13px; font-weight: 700; border-radius: 8px; cursor: pointer; color: var(--text-muted); transition: all .2s; border: none; background: none; }
+    .auth-tab.active { background: var(--green-deep); color: #fff; }
+
+    /* ── TOPBAR ── */
+    .topbar { background: var(--green-deep); padding: 16px 20px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; }
+    .topbar-logo { font-family: 'DM Serif Display', serif; font-size: 20px; color: var(--gold); }
+    .topbar-logo span { color: #fff; }
+    .topbar-user { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+    .avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--green-mid); border: 2px solid var(--gold); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: #fff; }
+    .user-name { font-size: 13px; font-weight: 600; color: #fff; }
+    .user-loc  { font-size: 11px; color: #9DB8AD; }
+
+    /* ── SCREEN TABS ── */
+    .screen-tabs { display: flex; background: var(--green-deep); border-top: 1px solid #2D6A4F; overflow-x: auto; scrollbar-width: none; }
+    .screen-tabs::-webkit-scrollbar { display: none; }
+    .stab { flex: none; padding: 8px 16px; font-size: 12px; font-weight: 600; color: #9DB8AD; border-bottom: 3px solid transparent; cursor: pointer; white-space: nowrap; transition: color .2s, border-color .2s; border: none; background: none; }
+    .stab.active { color: var(--gold); border-bottom-color: var(--gold); }
+
+    /* ── SCREENS ── */
+    .screen { display: none; padding: 20px; max-width: 480px; margin: 0 auto; }
+    .screen.active { display: block; }
+
+    /* ── CARDS & COMMON ── */
+    .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+    .health-strip { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; margin-bottom: 18px; }
+    .health-label { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 10px; }
+    .health-bar { height: 10px; border-radius: 99px; overflow: hidden; display: flex; gap: 2px; background: var(--border); }
+    .hb-fresh { background: var(--green-light); border-radius: 99px 0 0 99px; }
+    .hb-atrisk { background: var(--gold); }
+    .hb-expired { background: var(--clay); border-radius: 0 99px 99px 0; }
+    .health-legend { display: flex; gap: 14px; margin-top: 8px; flex-wrap: wrap; }
+    .legend-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text-muted); font-weight: 500; }
+    .legend-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+    .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 18px; }
+    .stat-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
+    .stat-card.accent-green { border-left: 4px solid var(--green-light); }
+    .stat-card.accent-gold  { border-left: 4px solid var(--gold); }
+    .stat-card.accent-clay  { border-left: 4px solid var(--clay); }
+    .stat-card.accent-red   { border-left: 4px solid var(--red-soft); }
+    .stat-value { font-family: 'DM Serif Display', serif; font-size: 26px; line-height: 1; }
+    .stat-label { font-size: 11px; color: var(--text-muted); margin-top: 4px; font-weight: 500; }
+    .stat-sub { font-size: 11px; margin-top: 6px; font-weight: 600; }
+    .up { color: var(--green-mid); } .warn { color: var(--clay); }
+
+    .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .section-title { font-size: 14px; font-weight: 700; }
+    .section-link { font-size: 12px; color: var(--green-mid); font-weight: 600; cursor: pointer; }
+
+    .alert-banner { background: var(--clay-light); border: 1px solid var(--clay); border-radius: 12px; padding: 12px 14px; display: flex; gap: 10px; margin-bottom: 18px; }
+    .alert-icon { font-size: 18px; flex-shrink: 0; }
+    .alert-text { font-size: 13px; font-weight: 600; color: #7A3C10; line-height: 1.4; }
+    .alert-sub { font-size: 11px; color: #A05020; font-weight: 400; margin-top: 2px; }
+
+    .inv-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; margin-bottom: 10px; display: flex; align-items: center; gap: 14px; cursor: pointer; transition: box-shadow .15s; }
+    .inv-card:hover { box-shadow: 0 2px 12px rgba(0,0,0,.07); }
+    .inv-emoji { font-size: 28px; flex-shrink: 0; }
+    .inv-info { flex: 1; min-width: 0; }
+    .inv-name  { font-size: 14px; font-weight: 700; }
+    .inv-meta  { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+    .inv-right { text-align: right; flex-shrink: 0; }
+    .inv-qty   { font-family: 'DM Serif Display', serif; font-size: 18px; }
+    .inv-unit  { font-size: 11px; color: var(--text-muted); }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 10px; font-weight: 700; margin-top: 4px; letter-spacing: .04em; text-transform: uppercase; }
+    .badge-fresh   { background: #D8F3DC; color: #1B4332; }
+    .badge-atrisk  { background: var(--gold-light); color: #7A5200; }
+    .badge-expired { background: var(--red-light); color: #7A1A10; }
+
+    .price-hero { background: linear-gradient(135deg, var(--green-deep) 0%, var(--green-mid) 100%); border-radius: 18px; padding: 24px 20px; color: #fff; margin-bottom: 18px; position: relative; overflow: hidden; }
+    .price-hero::after { content: '🌿'; position: absolute; right: -10px; bottom: -14px; font-size: 80px; opacity: .12; }
+    .price-hero-label { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: #9DB8AD; font-weight: 700; margin-bottom: 6px; }
+    .price-hero-product { font-size: 16px; font-weight: 700; margin-bottom: 16px; }
+    .price-hero-value { font-family: 'DM Serif Display', serif; font-size: 48px; color: var(--gold); line-height: 1; }
+    .price-hero-unit { font-size: 14px; color: #9DB8AD; margin-top: 4px; }
+    .confidence-row { display: flex; align-items: center; gap: 10px; margin-top: 16px; }
+    .conf-bar-wrap { flex: 1; height: 6px; background: rgba(255,255,255,.2); border-radius: 99px; overflow: hidden; }
+    .conf-bar-fill { height: 100%; background: var(--gold); border-radius: 99px; transition: width .6s ease; }
+    .conf-label { font-size: 12px; font-weight: 700; color: var(--gold); }
+
+    .factor-row { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+    .factor-row:last-child { border-bottom: none; }
+    .factor-icon { font-size: 16px; width: 22px; text-align: center; }
+    .factor-name { flex: 1; font-weight: 500; }
+    .factor-val { font-weight: 700; font-size: 12px; }
+    .fv-pos { color: var(--green-mid); } .fv-neg { color: var(--clay); } .fv-neu { color: var(--text-muted); }
+    .factors-title { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 12px; }
+
+    .ai-reason { background: #EEF7F2; border-left: 3px solid var(--green-light); border-radius: 0 10px 10px 0; padding: 12px 14px; font-size: 13px; line-height: 1.6; color: #1B4332; margin-bottom: 18px; }
+    .ai-label { font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--green-mid); margin-bottom: 4px; }
+
+    /* ── FORM ── */
+    .field { margin-bottom: 14px; }
+    label { display: block; font-size: 12px; font-weight: 700; color: var(--text-muted); margin-bottom: 5px; letter-spacing: .04em; text-transform: uppercase; }
+    input, select, textarea { width: 100%; padding: 11px 14px; border: 1.5px solid var(--border); border-radius: 10px; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 14px; background: var(--bg); color: var(--text-main); outline: none; transition: border-color .2s; }
+    input:focus, select:focus, textarea:focus { border-color: var(--green-light); background: #fff; }
+    .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    /* ── BUTTONS ── */
+    .btn { display: block; width: 100%; padding: 14px; border-radius: 12px; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 14px; font-weight: 700; border: none; cursor: pointer; text-align: center; transition: opacity .2s, transform .1s; }
+    .btn:active { transform: scale(.98); }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+    .btn-primary { background: var(--green-deep); color: #fff; }
+    .btn-gold    { background: var(--gold); color: var(--green-deep); }
+    .btn-outline { background: transparent; border: 2px solid var(--green-deep); color: var(--green-deep); }
+    .btn + .btn  { margin-top: 10px; }
+
+    /* ── BOTTOM NAV ── */
+    .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--bg-card); border-top: 1px solid var(--border); display: flex; z-index: 200; max-width: 480px; margin: 0 auto; }
+    .nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 10px 4px 12px; cursor: pointer; gap: 3px; color: var(--text-muted); font-size: 10px; font-weight: 600; border: none; background: none; transition: color .2s; }
+    .nav-item.active { color: var(--green-deep); }
+    .nav-icon { font-size: 20px; line-height: 1; }
+    .nav-add { background: var(--green-deep); color: #fff !important; border-radius: 50%; width: 46px; height: 46px; display: flex; align-items: center; justify-content: center; font-size: 24px; margin-top: -18px; box-shadow: 0 4px 14px rgba(27,67,50,.4); }
+
+    /* ── LOADING / SPINNER ── */
+    .spinner { width: 36px; height: 36px; border: 3px solid var(--border); border-top-color: var(--green-mid); border-radius: 50%; animation: spin .7s linear infinite; margin: 24px auto; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-msg { text-align: center; color: var(--text-muted); font-size: 13px; margin-top: 8px; }
+
+    /* ── TOAST NOTIFICATION ── */
+    .toast { position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%); background: #1A1A1A; color: #fff; padding: 10px 20px; border-radius: 99px; font-size: 13px; font-weight: 600; z-index: 999; opacity: 0; transition: opacity .3s; pointer-events: none; white-space: nowrap; }
+    .toast.show { opacity: 1; }
+    .toast.error { background: var(--red-soft); }
+    .toast.success { background: var(--green-mid); }
+
+    /* ── PAGE HEADER ── */
+    .page-header { margin-bottom: 18px; }
+    .page-title { font-family: 'DM Serif Display', serif; font-size: 22px; }
+    .page-sub { font-size: 13px; color: var(--text-muted); margin-top: 2px; }
+    .greeting { margin-bottom: 18px; }
+    .greeting-time { font-size: 12px; color: var(--text-muted); font-weight: 500; }
+    .greeting-name { font-family: 'DM Serif Display', serif; font-size: 24px; line-height: 1.2; }
+
+    /* ── PRODUCT SELECT GRID ── */
+    .product-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+    .product-btn { background: var(--bg); border: 1.5px solid var(--border); border-radius: 10px; padding: 10px 6px; text-align: center; cursor: pointer; font-size: 11px; font-weight: 600; color: var(--text-main); transition: all .15s; }
+    .product-btn:hover { border-color: var(--green-light); background: #EEF7F2; }
+    .product-btn.selected { border-color: var(--green-deep); background: var(--green-deep); color: #fff; }
+    .product-btn-emoji { font-size: 22px; display: block; margin-bottom: 4px; }
+
+    /* ── EMPTY STATE ── */
+    .empty-state { text-align: center; padding: 40px 20px; color: var(--text-muted); }
+    .empty-icon { font-size: 48px; margin-bottom: 12px; }
+    .empty-title { font-size: 16px; font-weight: 700; color: var(--text-main); margin-bottom: 6px; }
+    .empty-sub { font-size: 13px; }
+
+    /* ── API STATUS BADGE ── */
+    .api-status { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 99px; }
+    .api-status.online  { background: #D8F3DC; color: #1B4332; }
+    .api-status.offline { background: var(--gold-light); color: #7A5200; }
+    .status-dot { width: 6px; height: 6px; border-radius: 50%; }
+    .dot-online  { background: var(--green-light); }
+    .dot-offline { background: var(--gold); }
+
+    /* ── REPORT BARS ── */
+    .rbar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .rbar-name { font-size: 12px; font-weight: 600; width: 90px; flex-shrink: 0; }
+    .rbar-track { flex: 1; height: 8px; background: var(--border); border-radius: 99px; overflow: hidden; }
+    .rbar-fill { height: 100%; border-radius: 99px; transition: width .8s ease; }
+    .rbar-val { font-size: 12px; font-weight: 700; color: var(--green-mid); width: 80px; text-align: right; }
+
+    /* ── MARKET CONDITIONS SCREEN ── */
+    .market-preview-card {
+      background: linear-gradient(135deg, var(--green-deep) 0%, var(--green-mid) 100%);
+      border-radius: 16px; padding: 16px; margin-bottom: 16px; color: #fff;
+    }
+    .mp-row { display: flex; align-items: stretch; }
+    .mp-item { flex: 1; text-align: center; padding: 4px 6px; }
+    .mp-icon { font-size: 24px; margin-bottom: 4px; }
+    .mp-label { font-size: 10px; color: #9DB8AD; text-transform: uppercase; letter-spacing: .06em; font-weight: 700; margin-bottom: 2px; }
+    .mp-val { font-size: 13px; font-weight: 700; }
+    .mp-divider { width: 1px; background: rgba(255,255,255,.15); margin: 4px 0; }
+
+    .weather-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .weather-btn {
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      background: var(--bg); border: 1.5px solid var(--border); border-radius: 12px;
+      padding: 14px 6px; cursor: pointer; font-size: 12px; font-weight: 600;
+      color: var(--text-main); transition: all .15s;
+    }
+    .weather-btn:hover { border-color: var(--green-light); }
+    .weather-btn.active { border-color: var(--green-deep); background: var(--green-deep); color: #fff; }
+    .wb-icon { font-size: 26px; }
+
+    /* Toggle switch */
+    .toggle-wrap { width: 50px; height: 28px; cursor: pointer; flex-shrink: 0; }
+    .toggle {
+      width: 50px; height: 28px; border-radius: 99px; background: var(--border);
+      position: relative; transition: background .25s;
+    }
+    .toggle::after {
+      content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px;
+      border-radius: 50%; background: #fff; transition: left .25s; box-shadow: 0 1px 3px rgba(0,0,0,.2);
+    }
+    .toggle.on { background: var(--green-mid); }
+    .toggle.on::after { left: 25px; }
+
+    /* Quick note chips */
+    .quick-notes { display: flex; flex-wrap: wrap; gap: 6px; }
+    .qnote {
+      font-size: 11px; font-weight: 600; padding: 5px 10px; border-radius: 99px;
+      background: var(--bg); border: 1px solid var(--border); color: var(--text-muted);
+      cursor: pointer; transition: all .15s;
+    }
+    .qnote:hover, .qnote.active { background: var(--green-deep); color: #fff; border-color: var(--green-deep); }
+
+    /* Market history entries */
+    .history-row {
+      display: flex; align-items: center; gap: 10px; padding: 10px 0;
+      border-bottom: 1px solid var(--border); font-size: 12px;
+    }
+    .history-row:last-child { border-bottom: none; }
+    .history-date { font-weight: 700; width: 64px; flex-shrink: 0; color: var(--text-muted); }
+    .history-icons { display: flex; gap: 6px; font-size: 15px; }
+    .history-notes { flex: 1; color: var(--text-muted); font-size: 11px; }
+
+    .hidden { display: none !important; }
+
+    /* ── PWA INSTALL BANNER ── */
+    .install-banner {
+      position: fixed; left: 12px; right: 12px; bottom: 76px;
+      max-width: 456px; margin: 0 auto;
+      background: var(--green-deep); color: #fff;
+      border-radius: 14px; padding: 12px 14px;
+      display: flex; align-items: center; gap: 12px;
+      box-shadow: 0 6px 24px rgba(0,0,0,.25);
+      z-index: 300;
+      animation: slideUp .35s ease;
+    }
+    @keyframes slideUp { from { transform: translateY(40px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    .install-icon {
+      width: 40px; height: 40px; border-radius: 10px; flex-shrink: 0;
+      background: var(--gold); display: flex; align-items: center; justify-content: center;
+      font-family: 'DM Serif Display', serif; font-size: 20px; color: var(--green-deep);
+    }
+    .install-text { flex: 1; min-width: 0; }
+    .install-title { font-size: 13px; font-weight: 700; }
+    .install-sub { font-size: 11px; color: #9DB8AD; margin-top: 1px; }
+    .install-actions { display: flex; gap: 6px; flex-shrink: 0; }
+    .install-btn {
+      font-size: 12px; font-weight: 700; padding: 7px 12px; border-radius: 8px;
+      border: none; cursor: pointer; white-space: nowrap;
+    }
+    .install-btn-primary { background: var(--gold); color: var(--green-deep); }
+    .install-btn-dismiss { background: rgba(255,255,255,.12); color: #fff; }
+
+    /* iOS instructions sheet */
+    .ios-sheet-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 400;
+      display: flex; align-items: flex-end; justify-content: center;
+    }
+    .ios-sheet {
+      background: #fff; border-radius: 18px 18px 0 0; padding: 22px 20px 28px;
+      max-width: 480px; width: 100%; animation: slideUp .3s ease;
+    }
+    .ios-sheet h3 { font-family: 'DM Serif Display', serif; font-size: 18px; margin-bottom: 14px; }
+    .ios-step { display: flex; align-items: center; gap: 12px; padding: 10px 0; font-size: 13px; border-bottom: 1px solid var(--border); }
+    .ios-step:last-child { border-bottom: none; }
+    .ios-step-num {
+      width: 24px; height: 24px; border-radius: 50%; background: var(--green-deep); color: #fff;
+      display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; flex-shrink: 0;
+    }
+    .ios-step-icon { font-size: 18px; flex-shrink: 0; }
+
+    /* ── SALE MODAL ── */
+    .sale-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 350;
+      display: flex; align-items: flex-end; justify-content: center;
+    }
+    .sale-sheet {
+      background: var(--bg); border-radius: 18px 18px 0 0; padding: 22px 20px 28px;
+      max-width: 480px; width: 100%; max-height: 88vh; overflow-y: auto;
+      animation: slideUp .3s ease;
+    }
+    .sale-sheet-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .sale-sheet-title { font-family: 'DM Serif Display', serif; font-size: 18px; }
+    .sale-close { font-size: 20px; color: var(--text-muted); cursor: pointer; padding: 4px; line-height: 1; }
+
+    .sale-item-summary {
+      display: flex; align-items: center; gap: 12px; background: #fff;
+      border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; margin-bottom: 16px;
+    }
+    .sale-item-emoji { font-size: 30px; }
+    .sale-item-name { font-size: 14px; font-weight: 700; }
+    .sale-item-meta { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+    .sale-live-total {
+      background: linear-gradient(135deg, var(--green-deep) 0%, var(--green-mid) 100%);
+      border-radius: 14px; padding: 16px; color: #fff; margin: 14px 0; text-align: center;
+    }
+    .sale-total-label { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #9DB8AD; font-weight: 700; }
+    .sale-total-value { font-family: 'DM Serif Display', serif; font-size: 30px; color: var(--gold); margin: 4px 0; }
+    .sale-profit-row { display: flex; justify-content: center; gap: 16px; font-size: 12px; margin-top: 6px; }
+    .sale-profit-item { color: #D8F3DC; }
+    .sale-profit-item.loss { color: #FAD7D2; }
+
+    .qty-stepper { display: flex; align-items: center; gap: 10px; }
+    .qty-btn {
+      width: 38px; height: 38px; border-radius: 10px; border: 1.5px solid var(--border);
+      background: #fff; font-size: 18px; font-weight: 700; color: var(--green-deep);
+      cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .qty-btn:active { background: var(--bg); }
+    .qty-input { text-align: center; font-weight: 700; }
+
+    /* Sale success confirmation */
+    .sale-success { text-align: center; padding: 10px 0 4px; }
+    .sale-success-icon { font-size: 56px; margin-bottom: 10px; }
+    .sale-success-title { font-family: 'DM Serif Display', serif; font-size: 20px; margin-bottom: 4px; }
+    .sale-success-sub { font-size: 13px; color: var(--text-muted); margin-bottom: 18px; }
+    .sale-success-stats { display: flex; justify-content: center; gap: 24px; margin-bottom: 18px; }
+    .sale-success-stat-val { font-family: 'DM Serif Display', serif; font-size: 22px; color: var(--green-deep); }
+    .sale-success-stat-label { font-size: 11px; color: var(--text-muted); }
+  </style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════
+     AUTH SCREEN (Login / Register)
+══════════════════════════════════════════ -->
+<div id="auth-screen">
+  <div class="auth-screen">
+    <div class="auth-logo">Agri<span>Price</span> AI</div>
+    <div class="auth-tagline">Smart pricing for Rwanda's market vendors</div>
+    <div class="auth-card">
+      <div class="auth-tabs">
+        <button class="auth-tab active" onclick="switchAuthTab('login', this)">Login</button>
+        <button class="auth-tab" onclick="switchAuthTab('register', this)">Register</button>
+      </div>
+
+      <!-- Login Form -->
+      <div id="login-form">
+        <div class="field">
+          <label>Phone Number</label>
+          <input id="login-phone" type="tel" placeholder="e.g. 0781234567"/>
+        </div>
+        <div class="field">
+          <label>PIN</label>
+          <input id="login-pin" type="password" placeholder="Enter your PIN" maxlength="6"/>
+        </div>
+        <button class="btn btn-primary" onclick="handleLogin()">Login</button>
+      </div>
+
+      <!-- Register Form -->
+      <div id="register-form" class="hidden">
+        <div class="field">
+          <label>Full Name</label>
+          <input id="reg-name" type="text" placeholder="e.g. Uwase Marie"/>
+        </div>
+        <div class="field">
+          <label>Phone Number</label>
+          <input id="reg-phone" type="tel" placeholder="e.g. 0781234567"/>
+        </div>
+        <div class="field">
+          <label>Market Location</label>
+          <input id="reg-location" type="text" placeholder="e.g. Kimironko Market"/>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label>PIN</label>
+            <input id="reg-pin" type="password" placeholder="4–6 digits" maxlength="6"/>
+          </div>
+          <div class="field">
+            <label>Confirm PIN</label>
+            <input id="reg-pin2" type="password" placeholder="Repeat PIN" maxlength="6"/>
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="handleRegister()">Create Account</button>
+      </div>
+
+      <!-- Demo mode notice -->
+      <div style="margin-top:14px; padding:10px 12px; background:#F8F5EE; border-radius:8px; font-size:11px; color:#6B7280; text-align:center;">
+        💡 <strong>Demo mode:</strong> No backend? Enter any phone + PIN to explore the app.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     MAIN APP (shown after login)
+══════════════════════════════════════════ -->
+<div id="main-app" class="hidden">
+
+  <!-- Top Bar -->
+  <div class="topbar">
+    <div class="topbar-logo">Agri<span>Price</span> AI</div>
+    <div class="topbar-user" onclick="handleLogout()">
+      <div>
+        <div class="user-name" id="topbar-name">Vendor</div>
+        <div class="user-loc" id="topbar-loc">📍 Market</div>
+      </div>
+      <div class="avatar" id="topbar-avatar">V</div>
+    </div>
+  </div>
+
+  <!-- Screen Tabs -->
+  <div class="screen-tabs">
+    <button class="stab active" onclick="showScreen('dashboard', this)">Dashboard</button>
+    <button class="stab" onclick="showScreen('inventory', this)">My Inventory</button>
+    <button class="stab" onclick="showScreen('price', this)">Price AI</button>
+    <button class="stab" onclick="showScreen('add', this)">Add Stock</button>
+    <button class="stab" onclick="showScreen('reports', this)">Reports</button>
+    <button class="stab" onclick="showScreen('market', this)">🌤️ Market</button>
+  </div>
+
+  <!-- ── DASHBOARD ── -->
+  <div id="screen-dashboard" class="screen active">
+    <div class="greeting">
+      <div class="greeting-time" id="dash-date"></div>
+      <div class="greeting-name" id="dash-greeting">Welcome back.</div>
+    </div>
+
+    <div class="health-strip">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <div class="health-label" style="margin:0">Stock Field Health</div>
+        <div id="api-badge" class="api-status offline"><div class="status-dot dot-offline"></div>Demo Mode</div>
+      </div>
+      <div class="health-bar">
+        <div class="hb-fresh"   id="hb-fresh"   style="width:0%"></div>
+        <div class="hb-atrisk"  id="hb-atrisk"  style="width:0%"></div>
+        <div class="hb-expired" id="hb-expired"  style="width:0%"></div>
+      </div>
+      <div class="health-legend">
+        <div class="legend-item"><div class="legend-dot" style="background:#52B788"></div><span id="leg-fresh">Fresh — 0%</span></div>
+        <div class="legend-item"><div class="legend-dot" style="background:#D4A017"></div><span id="leg-risk">At Risk — 0%</span></div>
+        <div class="legend-item"><div class="legend-dot" style="background:#C17A3A"></div><span id="leg-exp">Expired — 0%</span></div>
+      </div>
+    </div>
+
+    <div id="alert-section"></div>
+
+    <div class="stat-grid">
+      <div class="stat-card accent-green"><div class="stat-value" id="stat-items">—</div><div class="stat-label">Active stock items</div></div>
+      <div class="stat-card accent-gold"><div class="stat-value" id="stat-revenue">—</div><div class="stat-label">Revenue this week (RWF)</div></div>
+      <div class="stat-card accent-clay"><div class="stat-value" id="stat-atrisk">—</div><div class="stat-label">At-risk items</div><div class="stat-sub warn" id="stat-atrisk-sub"></div></div>
+      <div class="stat-card accent-red"><div class="stat-value" id="stat-profit">—</div><div class="stat-label">Profit this week (RWF)</div></div>
+    </div>
+
+    <div class="section-header">
+      <div class="section-title">Recent Stock</div>
+      <span class="section-link" onclick="showScreen('inventory', document.querySelectorAll('.stab')[1])">See all →</span>
+    </div>
+    <div id="recent-stock-list"><div class="spinner"></div></div>
+  </div>
+
+  <!-- ── INVENTORY ── -->
+  <div id="screen-inventory" class="screen">
+    <div class="page-header">
+      <div class="page-title">My Inventory</div>
+      <div class="page-sub" id="inv-subtitle">Loading...</div>
+    </div>
+    <div id="inventory-list"><div class="spinner"></div></div>
+  </div>
+
+  <!-- ── PRICE AI ── -->
+  <div id="screen-price" class="screen">
+    <div class="page-header">
+      <div class="page-title">Price Recommendation</div>
+      <div class="page-sub">Select an item to get an AI price</div>
+    </div>
+
+    <!-- Item selector -->
+    <div class="card" id="price-selector">
+      <div class="factors-title">Choose a stock item</div>
+      <div id="price-item-list"><div class="spinner"></div></div>
+    </div>
+
+    <!-- Result (hidden until AI responds) -->
+    <div id="price-result" class="hidden">
+      <div class="price-hero">
+        <div class="price-hero-label">Recommended Selling Price</div>
+        <div class="price-hero-product" id="pr-product">—</div>
+        <div class="price-hero-value" id="pr-price">—</div>
+        <div class="price-hero-unit" id="pr-unit">per unit</div>
+        <div class="confidence-row">
+          <div class="conf-bar-wrap"><div class="conf-bar-fill" id="pr-conf-bar" style="width:0%"></div></div>
+          <div class="conf-label" id="pr-conf-label">—</div>
+        </div>
+      </div>
+      <div class="ai-reason">
+        <div class="ai-label">🤖 Why this price?</div>
+        <div id="pr-reason">—</div>
+      </div>
+      <div class="card">
+        <div class="factors-title">Factors Considered</div>
+        <div id="pr-factors"></div>
+      </div>
+      <button class="btn btn-primary" onclick="openSaleModal(currentPricedItemId, pendingRecommendedPrice)">Record a Sale at This Price</button>
+      <button class="btn btn-outline" onclick="document.getElementById('price-result').classList.add('hidden'); document.getElementById('price-selector').classList.remove('hidden')">Check Another Product</button>
+    </div>
+
+    <!-- Loading state -->
+    <div id="price-loading" class="hidden">
+      <div class="spinner"></div>
+      <div class="loading-msg">🤖 AI is analysing your stock…</div>
+    </div>
+  </div>
+
+  <!-- ── ADD STOCK ── -->
+  <div id="screen-add" class="screen">
+    <div class="page-header">
+      <div class="page-title">Add New Stock</div>
+      <div class="page-sub">Record a new inventory item</div>
+    </div>
+    <div class="card">
+      <div style="font-size:14px; font-weight:700; margin-bottom:16px;">Select Product</div>
+      <div class="product-grid" id="product-grid"></div>
+      <input id="selected-product-id" type="hidden"/>
+    </div>
+    <div class="card">
+      <div class="field-row">
+        <div class="field"><label>Quantity</label><input id="add-qty" type="number" placeholder="e.g. 50" min="0.01" step="0.01"/></div>
+        <div class="field"><label>Unit</label><input id="add-unit" type="text" placeholder="kg" readonly style="background:#f0f0f0"/></div>
+      </div>
+      <div class="field"><label>Purchase Cost (RWF per unit)</label><input id="add-cost" type="number" placeholder="e.g. 500" min="1"/></div>
+      <div class="field-row">
+        <div class="field"><label>Date Acquired</label><input id="add-acquired" type="date"/></div>
+        <div class="field"><label>Expiry Date</label><input id="add-expiry" type="date"/></div>
+      </div>
+      <div class="field"><label>Notes (optional)</label><textarea id="add-notes" rows="2" placeholder="e.g. Bought from Musanze market"></textarea></div>
+    </div>
+    <button class="btn btn-primary" onclick="handleAddStock(false)">Save Stock Item</button>
+    <button class="btn btn-gold"    onclick="handleAddStock(true)">Save &amp; Get AI Price</button>
+  </div>
+
+  <!-- ── REPORTS ── -->
+  <div id="screen-reports" class="screen">
+    <div class="page-header">
+      <div class="page-title">Reports</div>
+      <div class="page-sub" id="report-period">All-time sales</div>
+    </div>
+    <div class="stat-grid">
+      <div class="stat-card accent-green"><div class="stat-value" id="rep-revenue">—</div><div class="stat-label">Total Revenue (RWF)</div></div>
+      <div class="stat-card accent-gold"><div class="stat-value" id="rep-profit">—</div><div class="stat-label">Net Profit (RWF)</div></div>
+    </div>
+    <div class="section-header"><div class="section-title">Revenue by Product</div></div>
+    <div class="card" id="rep-bars"><div class="spinner"></div></div>
+
+    <div class="section-header"><div class="section-title">Recent Sales</div></div>
+    <div class="card" id="sales-history-list"><div class="spinner"></div></div>
+
+    <div class="section-header" style="margin-top:4px"><div class="section-title">Stock Overview</div></div>
+    <div class="card">
+      <div class="factor-row"><div class="factor-icon">🧾</div><div class="factor-name">Total sales recorded</div><div class="factor-val fv-pos" id="rep-recs">—</div></div>
+      <div class="factor-row"><div class="factor-icon">🗑️</div><div class="factor-name">Items currently at risk</div><div class="factor-val fv-neg" id="rep-atrisk">—</div></div>
+      <div class="factor-row"><div class="factor-icon">✅</div><div class="factor-name">Fresh items in stock</div><div class="factor-val fv-pos" id="rep-fresh">—</div></div>
+    </div>
+  </div>
+
+  <!-- ── MARKET CONDITIONS ── -->
+  <div id="screen-market" class="screen">
+    <div class="page-header">
+      <div class="page-title">Market Conditions</div>
+      <div class="page-sub" id="market-date">Today</div>
+    </div>
+
+    <!-- Live preview card — updates as user fills form -->
+    <div id="market-preview" class="market-preview-card">
+      <div class="mp-row">
+        <div class="mp-item">
+          <div class="mp-icon" id="prev-weather-icon">☀️</div>
+          <div class="mp-label">Weather</div>
+          <div class="mp-val" id="prev-weather-text">Sunny</div>
+        </div>
+        <div class="mp-divider"></div>
+        <div class="mp-item">
+          <div class="mp-icon" id="prev-holiday-icon">📅</div>
+          <div class="mp-label">Today</div>
+          <div class="mp-val" id="prev-holiday-text">Normal day</div>
+        </div>
+        <div class="mp-divider"></div>
+        <div class="mp-item">
+          <div class="mp-icon">🤖</div>
+          <div class="mp-label">AI Impact</div>
+          <div class="mp-val" id="prev-impact-text">Neutral</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- AI Impact Explanation -->
+    <div class="ai-reason" id="market-ai-hint">
+      <div class="ai-label">🤖 How this affects pricing</div>
+      <div id="market-hint-text">On a sunny normal day, the AI will recommend standard pricing based on urgency and your costs.</div>
+    </div>
+
+    <!-- Weather Picker -->
+    <div class="card">
+      <div class="factors-title">Today's Weather</div>
+      <div class="weather-grid">
+        <div class="weather-btn active" id="wb-sunny"    onclick="selectWeather('sunny',    '☀️',  this)"><span class="wb-icon">☀️</span><span>Sunny</span></div>
+        <div class="weather-btn"        id="wb-cloudy"   onclick="selectWeather('cloudy',   '⛅',  this)"><span class="wb-icon">⛅</span><span>Cloudy</span></div>
+        <div class="weather-btn"        id="wb-rainy"    onclick="selectWeather('rainy',    '🌧️', this)"><span class="wb-icon">🌧️</span><span>Rainy</span></div>
+        <div class="weather-btn"        id="wb-drought"  onclick="selectWeather('drought',  '🌵', this)"><span class="wb-icon">🌵</span><span>Drought</span></div>
+      </div>
+    </div>
+
+    <!-- Holiday Toggle -->
+    <div class="card">
+      <div style="display:flex; align-items:center; justify-content:space-between;">
+        <div>
+          <div class="factors-title" style="margin:0 0 4px">Public Holiday Today?</div>
+          <div style="font-size:12px; color:var(--text-muted)">Holidays increase customer demand → higher prices</div>
+        </div>
+        <div class="toggle-wrap" onclick="toggleHoliday()">
+          <div class="toggle" id="holiday-toggle"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Market Notes -->
+    <div class="card">
+      <div class="factors-title">Market Notes (optional)</div>
+      <div style="font-size:12px; color:var(--text-muted); margin-bottom:10px;">Any context the AI should know about today's market</div>
+      <div class="quick-notes">
+        <span class="qnote" onclick="addNote(this)">School fees season</span>
+        <span class="qnote" onclick="addNote(this)">Harvest period</span>
+        <span class="qnote" onclick="addNote(this)">High supply today</span>
+        <span class="qnote" onclick="addNote(this)">Low supply today</span>
+        <span class="qnote" onclick="addNote(this)">End of month</span>
+        <span class="qnote" onclick="addNote(this)">Market day</span>
+      </div>
+      <textarea id="market-notes" rows="3" placeholder="e.g. Harvest season — tomato supply very high today, prices likely lower" style="margin-top:10px"></textarea>
+    </div>
+
+    <!-- History strip -->
+    <div class="section-header"><div class="section-title">Recent Entries</div></div>
+    <div id="market-history"></div>
+
+    <button class="btn btn-primary" onclick="saveMarketConditions()">Save Today's Conditions</button>
+    <div style="font-size:11px; color:var(--text-muted); text-align:center; margin-top:10px; padding-bottom:4px;">
+      These conditions are used by the AI when generating price recommendations.
+    </div>
+  </div>
+
+  <!-- Bottom Nav -->
+  <nav class="bottom-nav">
+    <button class="nav-item active" onclick="showScreen('dashboard', document.querySelectorAll('.stab')[0]); setNav(this)"><span class="nav-icon">🏠</span>Home</button>
+    <button class="nav-item" onclick="showScreen('inventory', document.querySelectorAll('.stab')[1]); setNav(this)"><span class="nav-icon">📦</span>Stock</button>
+    <button class="nav-item" onclick="showScreen('add', document.querySelectorAll('.stab')[3]); setNav(this)"><span class="nav-add">＋</span></button>
+    <button class="nav-item" onclick="showScreen('price', document.querySelectorAll('.stab')[2]); setNav(this)"><span class="nav-icon">🤖</span>Price AI</button>
+    <button class="nav-item" onclick="showScreen('reports', document.querySelectorAll('.stab')[4]); setNav(this)"><span class="nav-icon">📊</span>Reports</button>
+  </nav>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- ══════════════════════════════════════════
+     PWA INSTALL BANNER
+══════════════════════════════════════════ -->
+<div id="install-banner" class="install-banner hidden">
+  <div class="install-icon">A</div>
+  <div class="install-text">
+    <div class="install-title">Install AgriPrice AI</div>
+    <div class="install-sub">Add to your home screen for quick access</div>
+  </div>
+  <div class="install-actions">
+    <button class="install-btn install-btn-dismiss" onclick="dismissInstallBanner()">Not now</button>
+    <button class="install-btn install-btn-primary" onclick="handleInstallClick()">Install</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     iOS "ADD TO HOME SCREEN" INSTRUCTIONS
+══════════════════════════════════════════ -->
+<div id="ios-sheet-overlay" class="ios-sheet-overlay hidden" onclick="if(event.target===this) closeIosSheet()">
+  <div class="ios-sheet">
+    <h3>📲 Install AgriPrice AI</h3>
+    <div class="ios-step">
+      <div class="ios-step-num">1</div>
+      <div class="ios-step-icon">⬆️</div>
+      <div>Tap the <strong>Share</strong> button in Safari's toolbar</div>
+    </div>
+    <div class="ios-step">
+      <div class="ios-step-num">2</div>
+      <div class="ios-step-icon">➕</div>
+      <div>Scroll down and tap <strong>"Add to Home Screen"</strong></div>
+    </div>
+    <div class="ios-step">
+      <div class="ios-step-num">3</div>
+      <div class="ios-step-icon">✅</div>
+      <div>Tap <strong>"Add"</strong> — AgriPrice AI will appear on your home screen</div>
+    </div>
+    <button class="btn btn-primary" style="margin-top:16px" onclick="closeIosSheet()">Got it</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     RECORD SALE MODAL
+══════════════════════════════════════════ -->
+<div id="sale-overlay" class="sale-overlay hidden" onclick="if(event.target===this) closeSaleModal()">
+  <div class="sale-sheet">
+
+    <!-- Form view -->
+    <div id="sale-form-view">
+      <div class="sale-sheet-header">
+        <div class="sale-sheet-title">Record a Sale</div>
+        <div class="sale-close" onclick="closeSaleModal()">✕</div>
+      </div>
+
+      <div class="sale-item-summary">
+        <div class="sale-item-emoji" id="sale-emoji">🌱</div>
+        <div>
+          <div class="sale-item-name" id="sale-item-name">—</div>
+          <div class="sale-item-meta" id="sale-item-meta">—</div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Quantity Sold</label>
+        <div class="qty-stepper">
+          <button class="qty-btn" onclick="adjustSaleQty(-1)">−</button>
+          <input id="sale-qty" class="qty-input" type="number" min="0.01" step="0.01" oninput="updateSaleTotal()"/>
+          <button class="qty-btn" onclick="adjustSaleQty(1)">+</button>
+          <span id="sale-unit-label" style="font-size:12px; color:var(--text-muted); width:50px;">kg</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Selling Price (RWF per unit)</label>
+        <input id="sale-price" type="number" min="0.01" step="1" oninput="updateSaleTotal()"/>
+      </div>
+
+      <div class="sale-live-total">
+        <div class="sale-total-label">Total Sale Amount</div>
+        <div class="sale-total-value" id="sale-total-display">0 RWF</div>
+        <div class="sale-profit-row">
+          <div class="sale-profit-item" id="sale-profit-display">Profit: 0 RWF</div>
+          <div class="sale-profit-item" id="sale-remaining-display">Remaining: 0</div>
+        </div>
+      </div>
+
+      <div class="field"><label>Notes (optional)</label><textarea id="sale-notes" rows="2" placeholder="e.g. Sold to regular customer"></textarea></div>
+
+      <button class="btn btn-primary" onclick="submitSale()">Confirm Sale</button>
+    </div>
+
+    <!-- Success view (hidden until sale is confirmed) -->
+    <div id="sale-success-view" class="hidden">
+      <div class="sale-success">
+        <div class="sale-success-icon">✅</div>
+        <div class="sale-success-title">Sale Recorded!</div>
+        <div class="sale-success-sub" id="sale-success-sub">—</div>
+        <div class="sale-success-stats">
+          <div>
+            <div class="sale-success-stat-val" id="sale-success-total">0</div>
+            <div class="sale-success-stat-label">Total (RWF)</div>
+          </div>
+          <div>
+            <div class="sale-success-stat-val" id="sale-success-profit">0</div>
+            <div class="sale-success-stat-label">Profit (RWF)</div>
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="closeSaleModal()">Done</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════════════
+//  CONFIG — change BASE_URL to your Spring Boot server address
+// ══════════════════════════════════════════════════════════════
+const BASE_URL = 'http://localhost:8080/api';
+let authToken = localStorage.getItem('agriprice_token') || null;
+let currentUser = JSON.parse(localStorage.getItem('agriprice_user') || 'null');
+let inventoryCache = [];
+let productsCache = [];
+let isOnline = false;
+let currentPricedItemId = null;
+let pendingRecommendedPrice = null;
+let salesHistory = []; // demo-mode sales log
+
+// ── DEMO DATA (used when backend is not running) ──────────────
+const DEMO_USER = { fullName: 'Uwase Marie', location: 'Kimironko Market' };
+const DEMO_INVENTORY = [
+  { id:1, productName:'Tomatoes',      productCategory:'Vegetables', unit:'kg',    quantity:22, purchaseCost:500,  expiryDate:'2026-06-14', status:'AT_RISK',  daysUntilExpiry:2 },
+  { id:2, productName:'Irish Potatoes',productCategory:'Tubers',     unit:'kg',    quantity:50, purchaseCost:300,  expiryDate:'2026-06-28', status:'FRESH',    daysUntilExpiry:18 },
+  { id:3, productName:'Onions',        productCategory:'Vegetables', unit:'kg',    quantity:35, purchaseCost:400,  expiryDate:'2026-07-05', status:'FRESH',    daysUntilExpiry:25 },
+  { id:4, productName:'Beans',         productCategory:'Legumes',    unit:'kg',    quantity:30, purchaseCost:700,  expiryDate:'2026-07-20', status:'FRESH',    daysUntilExpiry:40 },
+  { id:5, productName:'Cabbage',       productCategory:'Vegetables', unit:'head',  quantity:15, purchaseCost:250,  expiryDate:'2026-06-13', status:'AT_RISK',  daysUntilExpiry:1 },
+  { id:6, productName:'Bananas',       productCategory:'Fruits',     unit:'bunch', quantity:8,  purchaseCost:1200, expiryDate:'2026-06-15', status:'AT_RISK',  daysUntilExpiry:3 },
+  { id:7, productName:'Carrots',       productCategory:'Vegetables', unit:'kg',    quantity:5,  purchaseCost:350,  expiryDate:'2026-06-09', status:'EXPIRED',  daysUntilExpiry:-3 },
+];
+const DEMO_PRODUCTS = [
+  {id:1,name:'Tomatoes',category:'Vegetables',unit:'kg',emoji:'🍅'},
+  {id:2,name:'Irish Potatoes',category:'Tubers',unit:'kg',emoji:'🥔'},
+  {id:3,name:'Onions',category:'Vegetables',unit:'kg',emoji:'🧅'},
+  {id:4,name:'Beans',category:'Legumes',unit:'kg',emoji:'🫘'},
+  {id:5,name:'Cabbage',category:'Vegetables',unit:'head',emoji:'🥦'},
+  {id:6,name:'Bananas',category:'Fruits',unit:'bunch',emoji:'🍌'},
+  {id:7,name:'Carrots',category:'Vegetables',unit:'kg',emoji:'🥕'},
+  {id:8,name:'Avocados',category:'Fruits',unit:'crate',emoji:'🥑'},
+  {id:9,name:'Maize',category:'Grains',unit:'kg',emoji:'🌽'},
+  {id:10,name:'Sweet Potatoes',category:'Tubers',unit:'kg',emoji:'🍠'},
+  {id:11,name:'Spinach',category:'Vegetables',unit:'bunch',emoji:'🥬'},
+  {id:12,name:'Peas',category:'Legumes',unit:'kg',emoji:'🫛'},
+];
+const PRODUCT_EMOJI = {'Tomatoes':'🍅','Irish Potatoes':'🥔','Onions':'🧅','Beans':'🫘','Cabbage':'🥦','Bananas':'🍌','Carrots':'🥕','Avocados':'🥑','Maize':'🌽','Sweet Potatoes':'🍠','Spinach':'🥬','Peas':'🫛'};
+
+// ══════════════════════════════════════════════════════════════
+//  API HELPERS
+// ══════════════════════════════════════════════════════════════
+
+async function apiCall(method, endpoint, body = null) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (authToken) headers['Authorization'] = 'Bearer ' + authToken;
+  const opts = { method, headers };
+  if (body) opts.body = JSON.stringify(body);
+  const res = await fetch(BASE_URL + endpoint, opts);
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ error: 'Request failed' }));
+    throw new Error(err.error || 'Request failed');
+  }
+  return res.json();
+}
+
+async function checkBackend() {
+  try {
+    await fetch(BASE_URL + '/market/today', { method: 'GET', signal: AbortSignal.timeout(2000) });
+    isOnline = true;
+    document.getElementById('api-badge').className = 'api-status online';
+    document.getElementById('api-badge').innerHTML = '<div class="status-dot dot-online"></div>Live API';
+  } catch {
+    isOnline = false;
+  }
+}
+
+// ══════════════════════════════════════════════════════════════
+//  AUTH
+// ══════════════════════════════════════════════════════════════
+
+function switchAuthTab(tab, el) {
+  document.querySelectorAll('.auth-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('login-form').classList.toggle('hidden', tab !== 'login');
+  document.getElementById('register-form').classList.toggle('hidden', tab !== 'register');
+}
+
+async function handleLogin() {
+  const phone = document.getElementById('login-phone').value.trim();
+  const pin   = document.getElementById('login-pin').value.trim();
+  if (!phone || !pin) return showToast('Please enter phone and PIN', 'error');
+
+  if (isOnline) {
+    try {
+      const data = await apiCall('POST', '/auth/login', { phoneNumber: phone, pin });
+      authToken = data.token;
+      currentUser = { fullName: data.fullName, location: data.location };
+      localStorage.setItem('agriprice_token', authToken);
+      localStorage.setItem('agriprice_user', JSON.stringify(currentUser));
+      enterApp();
+    } catch (e) { showToast(e.message, 'error'); }
+  } else {
+    // Demo mode — accept any credentials
+    currentUser = { fullName: 'Demo Vendor', location: 'Demo Market' };
+    enterApp();
+    showToast('Demo mode — using sample data', '');
+  }
+}
+
+async function handleRegister() {
+  const name  = document.getElementById('reg-name').value.trim();
+  const phone = document.getElementById('reg-phone').value.trim();
+  const loc   = document.getElementById('reg-location').value.trim();
+  const pin   = document.getElementById('reg-pin').value.trim();
+  const pin2  = document.getElementById('reg-pin2').value.trim();
+  if (!name || !phone || !pin) return showToast('Please fill all required fields', 'error');
+  if (pin !== pin2) return showToast('PINs do not match', 'error');
+
+  if (isOnline) {
+    try {
+      const data = await apiCall('POST', '/auth/register', { fullName: name, phoneNumber: phone, location: loc, pin });
+      authToken = data.token;
+      currentUser = { fullName: data.fullName, location: data.location };
+      localStorage.setItem('agriprice_token', authToken);
+      localStorage.setItem('agriprice_user', JSON.stringify(currentUser));
+      enterApp();
+      showToast('Account created! Welcome 🌿', 'success');
+    } catch (e) { showToast(e.message, 'error'); }
+  } else {
+    currentUser = { fullName: name, location: loc || 'Local Market' };
+    enterApp();
+    showToast('Demo mode — account not saved to server', '');
+  }
+}
+
+function handleLogout() {
+  if (!confirm('Log out?')) return;
+  authToken = null; currentUser = null;
+  localStorage.removeItem('agriprice_token');
+  localStorage.removeItem('agriprice_user');
+  document.getElementById('auth-screen').classList.remove('hidden');
+  document.getElementById('main-app').classList.add('hidden');
+}
+
+function enterApp() {
+  document.getElementById('auth-screen').classList.add('hidden');
+  document.getElementById('main-app').classList.remove('hidden');
+  // Set topbar
+  const name = currentUser?.fullName || 'Vendor';
+  document.getElementById('topbar-name').textContent = name;
+  document.getElementById('topbar-loc').textContent = '📍 ' + (currentUser?.location || 'Market');
+  document.getElementById('topbar-avatar').textContent = name.charAt(0).toUpperCase();
+  // Greet
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+  document.getElementById('dash-greeting').textContent = greeting + ', ' + name.split(' ')[0] + '.';
+  document.getElementById('dash-date').textContent = new Date().toLocaleDateString('en-RW', { weekday:'long', day:'numeric', month:'long' });
+  // Set today's date as default for add form
+  document.getElementById('add-acquired').value = new Date().toISOString().split('T')[0];
+  loadDashboard();
+  loadProducts();
+  loadMarketConditions();
+  loadDemoSalesFromStorage();
+
+  // Suggest installing the app a moment after the dashboard loads
+  setTimeout(maybeShowInstallBanner, 1500);
+}
+
+// ══════════════════════════════════════════════════════════════
+//  LOAD DATA
+// ══════════════════════════════════════════════════════════════
+
+async function loadDashboard() {
+  await checkBackend();
+  let items;
+  try {
+    items = isOnline ? await apiCall('GET', '/inventory') : DEMO_INVENTORY;
+  } catch { items = DEMO_INVENTORY; }
+  inventoryCache = items;
+  renderDashboard(items);
+}
+
+async function loadInventory() {
+  let items;
+  try {
+    items = isOnline ? await apiCall('GET', '/inventory') : DEMO_INVENTORY;
+  } catch { items = DEMO_INVENTORY; }
+  inventoryCache = items;
+  renderInventoryList(items);
+}
+
+async function loadProducts() {
+  try {
+    productsCache = isOnline ? await apiCall('GET', '/products') : DEMO_PRODUCTS;
+  } catch { productsCache = DEMO_PRODUCTS; }
+  renderProductGrid();
+  renderPriceSelector();
+}
+
+// ══════════════════════════════════════════════════════════════
+//  RENDER FUNCTIONS
+// ══════════════════════════════════════════════════════════════
+
+function renderDashboard(items) {
+  const total   = items.length;
+  const fresh   = items.filter(i => i.status === 'FRESH').length;
+  const atRisk  = items.filter(i => i.status === 'AT_RISK').length;
+  const expired = items.filter(i => i.status === 'EXPIRED').length;
+
+  // Health bar
+  const fp = total ? Math.round(fresh/total*100) : 0;
+  const rp = total ? Math.round(atRisk/total*100) : 0;
+  const ep = total ? 100 - fp - rp : 0;
+  document.getElementById('hb-fresh').style.width   = fp + '%';
+  document.getElementById('hb-atrisk').style.width  = rp + '%';
+  document.getElementById('hb-expired').style.width = ep + '%';
+  document.getElementById('leg-fresh').textContent  = 'Fresh — ' + fp + '%';
+  document.getElementById('leg-risk').textContent   = 'At Risk — ' + rp + '%';
+  document.getElementById('leg-exp').textContent    = 'Expired — ' + ep + '%';
+
+  // Stats
+  document.getElementById('stat-items').textContent  = total;
+  document.getElementById('stat-atrisk').textContent = atRisk;
+  document.getElementById('stat-atrisk-sub').textContent = atRisk > 0 ? 'Act before spoilage' : '✓ All good';
+  document.getElementById('stat-revenue').textContent = '—';
+  document.getElementById('stat-profit').textContent  = '—';
+
+  // Alerts
+  const alertSec = document.getElementById('alert-section');
+  const urgent = items.filter(i => i.status === 'AT_RISK');
+  if (urgent.length > 0) {
+    const first = urgent[0];
+    alertSec.innerHTML = `
+      <div class="alert-banner">
+        <div class="alert-icon">⚠️</div>
+        <div>
+          <div class="alert-text">${urgent.length} item${urgent.length>1?'s':''} need urgent attention</div>
+          <div class="alert-sub">${first.productName} (${first.quantity} ${first.unit}) — ${first.daysUntilExpiry} day${first.daysUntilExpiry!==1?'s':''} left. Consider lowering price today.</div>
+        </div>
+      </div>`;
+  } else { alertSec.innerHTML = ''; }
+
+  // Recent items (first 3)
+  const recent = items.slice(0, 3);
+  document.getElementById('recent-stock-list').innerHTML = recent.length
+    ? recent.map(invCardHTML).join('')
+    : '<div class="empty-state"><div class="empty-icon">📦</div><div class="empty-title">No stock yet</div><div class="empty-sub">Tap + to add your first item</div></div>';
+
+  // Reports tab
+  document.getElementById('stat-items').textContent = total;
+  document.getElementById('rep-atrisk').textContent = atRisk + ' items';
+  document.getElementById('rep-fresh').textContent  = fresh + ' items';
+  document.getElementById('rep-recs').textContent   = '—';
+
+  // Report bars (demo)
+  renderReportBars(items);
+}
+
+function renderInventoryList(items) {
+  document.getElementById('inv-subtitle').textContent = items.length + ' items tracked';
+  document.getElementById('inventory-list').innerHTML = items.length
+    ? items.map(item => invCardHTML(item, true)).join('')
+    : '<div class="empty-state"><div class="empty-icon">📦</div><div class="empty-title">No stock yet</div><div class="empty-sub">Tap + to add your first item</div></div>';
+}
+
+function invCardHTML(item, showSellBtn) {
+  const emoji = PRODUCT_EMOJI[item.productName] || '🌱';
+  const badgeClass = item.status === 'FRESH' ? 'badge-fresh' : item.status === 'AT_RISK' ? 'badge-atrisk' : 'badge-expired';
+  const badgeText  = item.status === 'AT_RISK' ? `At Risk · ${item.daysUntilExpiry}d left` : item.status === 'EXPIRED' ? 'Expired' : `Fresh · ${item.daysUntilExpiry}d left`;
+  const opacity    = item.status === 'EXPIRED' ? 'opacity:.55;' : '';
+  const isExpired  = item.status === 'EXPIRED';
+  const sellBtn = showSellBtn && !isExpired
+    ? `<button class="qty-btn" style="width:auto; padding:0 12px; height:32px; font-size:11px; margin-top:6px;" onclick="event.stopPropagation(); openSaleModal(${item.id})">💰 Sell</button>`
+    : '';
+  return `<div class="inv-card" style="${opacity}" onclick="selectItemForPrice(${item.id})">
+    <div class="inv-emoji">${emoji}</div>
+    <div class="inv-info">
+      <div class="inv-name">${item.productName}</div>
+      <div class="inv-meta">Cost: ${item.purchaseCost.toLocaleString()} RWF/${item.unit}</div>
+      <span class="badge ${badgeClass}">${badgeText}</span>
+    </div>
+    <div class="inv-right">
+      <div class="inv-qty">${item.quantity}</div>
+      <div class="inv-unit">${item.unit}</div>
+      ${sellBtn}
+    </div>
+  </div>`;
+}
+
+function renderProductGrid() {
+  document.getElementById('product-grid').innerHTML = productsCache.map(p => {
+    const emoji = PRODUCT_EMOJI[p.name] || '🌱';
+    return `<div class="product-btn" onclick="selectProduct(${p.id}, '${p.unit}', this)">
+      <span class="product-btn-emoji">${emoji}</span>${p.name}
+    </div>`;
+  }).join('');
+}
+
+function renderPriceSelector() {
+  const fresh = inventoryCache.filter(i => i.status !== 'EXPIRED');
+  document.getElementById('price-item-list').innerHTML = fresh.length
+    ? fresh.map(item => {
+        const emoji = PRODUCT_EMOJI[item.productName] || '🌱';
+        const badgeClass = item.status === 'AT_RISK' ? 'badge-atrisk' : 'badge-fresh';
+        return `<div class="inv-card" onclick="fetchPriceRecommendation(${item.id})">
+          <div class="inv-emoji">${emoji}</div>
+          <div class="inv-info">
+            <div class="inv-name">${item.productName}</div>
+            <div class="inv-meta">${item.quantity} ${item.unit} · Cost: ${item.purchaseCost.toLocaleString()} RWF/${item.unit}</div>
+            <span class="badge ${badgeClass}">${item.status === 'AT_RISK' ? '⚠️ At Risk' : '✅ Fresh'}</span>
+          </div>
+        </div>`;
+      }).join('')
+    : '<div class="empty-state"><div class="empty-icon">🤖</div><div class="empty-title">No items to price</div><div class="empty-sub">Add stock first</div></div>';
+}
+
+function renderReportBars(items) {
+  // Group quantities by product for a simple visual
+  const groups = {};
+  items.filter(i => i.status !== 'EXPIRED').forEach(i => {
+    groups[i.productName] = (groups[i.productName] || 0) + i.quantity;
+  });
+  const sorted = Object.entries(groups).sort((a,b) => b[1]-a[1]).slice(0, 5);
+  const max = sorted[0]?.[1] || 1;
+  const colors = ['#52B788','#D4A017','#52B788','#52B788','#C17A3A'];
+  const container = document.getElementById('rep-bars');
+  if (!sorted.length) { container.innerHTML = '<div class="empty-state" style="padding:20px"><div class="empty-sub">No data yet</div></div>'; return; }
+  container.innerHTML = sorted.map(([name, qty], i) => {
+    const emoji = PRODUCT_EMOJI[name] || '🌱';
+    const pct = Math.round(qty / max * 100);
+    return `<div class="rbar-row">
+      <div class="rbar-name">${emoji} ${name.split(' ')[0]}</div>
+      <div class="rbar-track"><div class="rbar-fill" style="width:${pct}%; background:${colors[i]}"></div></div>
+      <div class="rbar-val">${qty} ${sorted[i] ? inventoryCache.find(x=>x.productName===name)?.unit||'' : ''}</div>
+    </div>`;
+  }).join('');
+}
+
+// ══════════════════════════════════════════════════════════════
+//  ACTIONS
+// ══════════════════════════════════════════════════════════════
+
+function selectProduct(id, unit, el) {
+  document.querySelectorAll('.product-btn').forEach(b => b.classList.remove('selected'));
+  el.classList.add('selected');
+  document.getElementById('selected-product-id').value = id;
+  document.getElementById('add-unit').value = unit;
+}
+
+async function handleAddStock(getPrice) {
+  const productId = document.getElementById('selected-product-id').value;
+  const qty       = document.getElementById('add-qty').value;
+  const cost      = document.getElementById('add-cost').value;
+  const acquired  = document.getElementById('add-acquired').value;
+  const expiry    = document.getElementById('add-expiry').value;
+  const notes     = document.getElementById('add-notes').value;
+
+  if (!productId) return showToast('Please select a product', 'error');
+  if (!qty || !cost || !acquired) return showToast('Please fill quantity, cost, and acquired date', 'error');
+
+  const payload = { productId: +productId, quantity: +qty, purchaseCost: +cost, acquiredDate: acquired, expiryDate: expiry || null, notes };
+
+  let newItem;
+  if (isOnline) {
+    try {
+      newItem = await apiCall('POST', '/inventory', payload);
+      showToast('Stock item saved! ✅', 'success');
+    } catch (e) { return showToast(e.message, 'error'); }
+  } else {
+    // Demo: add to local cache
+    const product = productsCache.find(p => p.id === +productId);
+    newItem = { id: Date.now(), productName: product?.name || 'Unknown', unit: product?.unit || 'unit', quantity: +qty, purchaseCost: +cost, acquiredDate: acquired, expiryDate: expiry, status: 'FRESH', daysUntilExpiry: 30 };
+    inventoryCache.unshift(newItem);
+    showToast('Added to demo inventory ✅', 'success');
+  }
+
+  // Reset form
+  document.querySelectorAll('.product-btn').forEach(b => b.classList.remove('selected'));
+  document.getElementById('selected-product-id').value = '';
+  document.getElementById('add-qty').value = '';
+  document.getElementById('add-cost').value = '';
+  document.getElementById('add-expiry').value = '';
+  document.getElementById('add-notes').value = '';
+
+  if (getPrice) {
+    showScreen('price', document.querySelectorAll('.stab')[2]);
+    fetchPriceRecommendation(newItem.id);
+  } else {
+    renderDashboard(inventoryCache);
+    renderPriceSelector();
+  }
+}
+
+function selectItemForPrice(id) {
+  showScreen('price', document.querySelectorAll('.stab')[2]);
+  fetchPriceRecommendation(id);
+}
+
+async function fetchPriceRecommendation(inventoryId) {
+  document.getElementById('price-selector').classList.add('hidden');
+  document.getElementById('price-result').classList.add('hidden');
+  document.getElementById('price-loading').classList.remove('hidden');
+
+  const item = inventoryCache.find(i => i.id === inventoryId);
+
+  if (isOnline) {
+    try {
+      const rec = await apiCall('GET', `/price/${inventoryId}`);
+      showPriceResult(item, rec.recommendedPrice, rec.confidenceScore, rec.reason, rec.factorsConsidered);
+    } catch (e) {
+      showToast('AI call failed — using estimate', 'error');
+      showDemoPriceResult(item);
+    }
+  } else {
+    // Demo: simulate AI response with rule-based estimate
+    await new Promise(r => setTimeout(r, 1400)); // fake loading delay
+    showDemoPriceResult(item);
+  }
+}
+
+function showDemoPriceResult(item) {
+  if (!item) return;
+  const days = item.daysUntilExpiry ?? 30;
+  let markup = days <= 1 ? 1.20 : days <= 3 ? 1.25 : days <= 7 ? 1.30 : 1.40;
+
+  // Factor in today's market conditions (set on the Market tab)
+  let marketNote = '';
+  if (marketState.isHoliday) {
+    markup += 0.08;
+    marketNote = ' Since today is a public holiday, demand is higher, so the price has been adjusted upward.';
+  }
+  if (marketState.weather === 'rainy') {
+    markup -= 0.05;
+    marketNote += ' Rainy weather today means fewer buyers, so the price has been adjusted slightly down.';
+  }
+
+  const price = Math.ceil(item.purchaseCost * markup / 10) * 10;
+  const conf  = days <= 1 ? 0.72 : days <= 3 ? 0.80 : 0.88;
+  const reason = (days <= 3
+    ? `${item.productName} is expiring soon (${days} day${days!==1?'s':''} left). This price is set near the minimum to help you sell quickly and avoid total loss.`
+    : `Based on your purchase cost of ${item.purchaseCost.toLocaleString()} RWF/${item.unit} and current market conditions, this price gives you a healthy profit margin while staying competitive.`)
+    + marketNote;
+  showPriceResult(item, price, conf, reason, null);
+}
+
+function showPriceResult(item, price, conf, reason, factorsJson) {
+  document.getElementById('price-loading').classList.add('hidden');
+  document.getElementById('price-result').classList.remove('hidden');
+  currentPricedItemId = item?.id ?? null;
+  pendingRecommendedPrice = Number(price) || null;
+  const emoji = PRODUCT_EMOJI[item?.productName] || '🌱';
+  document.getElementById('pr-product').textContent = `${emoji} ${item?.productName || '—'} — ${item?.quantity} ${item?.unit} in stock`;
+  document.getElementById('pr-price').innerHTML = `${Number(price).toLocaleString()} <span style="font-size:22px">RWF</span>`;
+  document.getElementById('pr-unit').textContent = `per ${item?.unit || 'unit'}`;
+  const confPct = Math.round(conf * 100);
+  document.getElementById('pr-conf-bar').style.width = confPct + '%';
+  document.getElementById('pr-conf-label').textContent = confPct + '% confidence';
+  document.getElementById('pr-reason').textContent = reason;
+
+  // Factors
+  let factors = [];
+  try { factors = factorsJson ? Object.entries(JSON.parse(factorsJson)) : []; } catch {}
+  const daysLeft = item?.daysUntilExpiry ?? '—';
+  document.getElementById('pr-factors').innerHTML = `
+    <div class="factor-row"><div class="factor-icon">⏳</div><div class="factor-name">Days until expiry</div><div class="factor-val ${daysLeft <= 3 ? 'fv-neg' : 'fv-pos'}">${daysLeft < 0 ? 'Expired' : daysLeft + ' days'}</div></div>
+    <div class="factor-row"><div class="factor-icon">💰</div><div class="factor-name">Your purchase cost</div><div class="factor-val fv-neu">${item?.purchaseCost?.toLocaleString() || '—'} RWF/${item?.unit}</div></div>
+    <div class="factor-row"><div class="factor-icon">📈</div><div class="factor-name">Minimum profit price</div><div class="factor-val fv-pos">${Math.ceil(item?.purchaseCost * 1.2).toLocaleString()} RWF/${item?.unit}</div></div>
+    <div class="factor-row"><div class="factor-icon">🤖</div><div class="factor-name">AI confidence</div><div class="factor-val fv-pos">${Math.round(conf * 100)}%</div></div>
+  `;
+}
+
+// ══════════════════════════════════════════════════════════════
+//  MARKET CONDITIONS
+// ══════════════════════════════════════════════════════════════
+
+const WEATHER_INFO = {
+  sunny:   { icon: '☀️', label: 'Sunny',   impact: 'Normal pricing — standard market attendance expected.' },
+  cloudy:  { icon: '⛅', label: 'Cloudy',  impact: 'Slight effect — pricing stays close to normal.' },
+  rainy:   { icon: '🌧️', label: 'Rainy',   impact: 'Prices may drop 5–10% — fewer buyers expected at the market.' },
+  drought: { icon: '🌵', label: 'Drought', impact: 'Supply may be lower — prices could trend slightly higher.' },
+};
+
+let marketState = { weather: 'sunny', isHoliday: false, marketNotes: '' };
+const DEMO_MARKET_HISTORY_KEY = 'agriprice_market_history';
+
+/** Called when the Market tab is opened */
+async function loadMarketConditions() {
+  document.getElementById('market-date').textContent =
+    new Date().toLocaleDateString('en-RW', { weekday: 'long', day: 'numeric', month: 'long' });
+
+  let data = null;
+  if (isOnline) {
+    try { data = await apiCall('GET', '/market/today'); } catch { /* fall back below */ }
+  }
+  if (!data) {
+    // Demo fallback — use today's saved entry from localStorage, or sensible default
+    const history = getMarketHistory();
+    data = history[0] && history[0].date === todayKey()
+      ? history[0]
+      : { weather: 'sunny', isHoliday: false, marketNotes: '' };
+  }
+
+  marketState = {
+    weather: data.weather || 'sunny',
+    isHoliday: !!data.isHoliday,
+    marketNotes: data.marketNotes || ''
+  };
+
+  // Sync UI to state
+  document.querySelectorAll('.weather-btn').forEach(b => b.classList.remove('active'));
+  const btn = document.getElementById('wb-' + marketState.weather);
+  if (btn) btn.classList.add('active');
+
+  document.getElementById('holiday-toggle').classList.toggle('on', marketState.isHoliday);
+  document.getElementById('market-notes').value = marketState.marketNotes;
+
+  // Highlight any matching quick-note chips
+  document.querySelectorAll('.qnote').forEach(chip => {
+    chip.classList.toggle('active', marketState.marketNotes.includes(chip.textContent));
+  });
+
+  updateMarketPreview();
+  renderMarketHistory();
+}
+
+/** User taps a weather option */
+function selectWeather(weather, icon, el) {
+  marketState.weather = weather;
+  document.querySelectorAll('.weather-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  updateMarketPreview();
+}
+
+/** User toggles the public holiday switch */
+function toggleHoliday() {
+  marketState.isHoliday = !marketState.isHoliday;
+  document.getElementById('holiday-toggle').classList.toggle('on', marketState.isHoliday);
+  updateMarketPreview();
+}
+
+/** User taps a quick-note chip — adds/removes it from the notes textarea */
+function addNote(el) {
+  const textarea = document.getElementById('market-notes');
+  const note = el.textContent;
+  el.classList.toggle('active');
+
+  let lines = textarea.value.split(',').map(s => s.trim()).filter(Boolean);
+  if (el.classList.contains('active')) {
+    if (!lines.includes(note)) lines.push(note);
+  } else {
+    lines = lines.filter(l => l !== note);
+  }
+  textarea.value = lines.join(', ');
+  marketState.marketNotes = textarea.value;
+  updateMarketPreview();
+}
+
+/** Live-updates the preview card + AI explanation as the form changes */
+function updateMarketPreview() {
+  const w = WEATHER_INFO[marketState.weather] || WEATHER_INFO.sunny;
+
+  document.getElementById('prev-weather-icon').textContent = w.icon;
+  document.getElementById('prev-weather-text').textContent = w.label;
+
+  document.getElementById('prev-holiday-icon').textContent = marketState.isHoliday ? '🎉' : '📅';
+  document.getElementById('prev-holiday-text').textContent = marketState.isHoliday ? 'Holiday' : 'Normal day';
+
+  // Combine weather + holiday into an overall AI impact summary
+  let impactText = w.impact;
+  let impactLabel = marketState.weather === 'rainy' ? 'Lower prices' : marketState.weather === 'drought' ? 'Higher prices' : 'Neutral';
+
+  if (marketState.isHoliday) {
+    impactText += ' Public holiday today increases demand, so the AI may recommend prices 5–15% higher than usual.';
+    impactLabel = impactLabel === 'Lower prices' ? 'Mixed effect' : 'Higher prices';
+  }
+  if (marketState.marketNotes?.trim()) {
+    impactText += ` Note: "${marketState.marketNotes.trim()}" will also be factored into the AI's reasoning.`;
+  }
+
+  document.getElementById('prev-impact-text').textContent = impactLabel;
+  document.getElementById('market-hint-text').textContent = impactText;
+}
+
+/** Sync today's conditions to the API (or save locally in demo mode) */
+async function saveMarketConditions() {
+  marketState.marketNotes = document.getElementById('market-notes').value.trim();
+
+  const payload = {
+    weather: marketState.weather,
+    isHoliday: marketState.isHoliday,
+    marketNotes: marketState.marketNotes
+  };
+
+  if (isOnline) {
+    try {
+      await apiCall('POST', '/market/today', payload);
+      showToast('Market conditions saved ✅', 'success');
+    } catch (e) {
+      showToast(e.message, 'error');
+      return;
+    }
+  } else {
+    showToast('Saved to demo history ✅', 'success');
+  }
+
+  saveToMarketHistory(payload);
+  renderMarketHistory();
+}
+
+// ── Demo-mode history helpers (localStorage) ──────────────────
+
+function todayKey() {
+  return new Date().toISOString().split('T')[0];
+}
+
+function getMarketHistory() {
+  try { return JSON.parse(localStorage.getItem(DEMO_MARKET_HISTORY_KEY) || '[]'); }
+  catch { return []; }
+}
+
+function saveToMarketHistory(payload) {
+  let history = getMarketHistory();
+  const entry = { date: todayKey(), ...payload };
+  history = history.filter(h => h.date !== entry.date); // replace today's entry if it exists
+  history.unshift(entry);
+  history = history.slice(0, 5); // keep last 5 days
+  localStorage.setItem(DEMO_MARKET_HISTORY_KEY, JSON.stringify(history));
+}
+
+function renderMarketHistory() {
+  const history = getMarketHistory();
+  const container = document.getElementById('market-history');
+  if (!history.length) {
+    container.innerHTML = '<div class="empty-state" style="padding:16px"><div class="empty-sub">No entries yet — save today\'s conditions to start tracking.</div></div>';
+    return;
+  }
+  container.innerHTML = '<div class="card">' + history.map(h => {
+    const w = WEATHER_INFO[h.weather] || WEATHER_INFO.sunny;
+    const dateLabel = h.date === todayKey() ? 'Today' :
+      new Date(h.date).toLocaleDateString('en-RW', { day: 'numeric', month: 'short' });
+    return `<div class="history-row">
+      <div class="history-date">${dateLabel}</div>
+      <div class="history-icons"><span>${w.icon}</span>${h.isHoliday ? '<span>🎉</span>' : ''}</div>
+      <div class="history-notes">${h.marketNotes ? h.marketNotes : 'No notes'}</div>
+    </div>`;
+  }).join('') + '</div>';
+}
+
+// ══════════════════════════════════════════════════════════════
+//  RECORD SALE
+// ══════════════════════════════════════════════════════════════
+
+let activeSaleItem = null;
+const DEMO_SALES_KEY = 'agriprice_demo_sales';
+
+/** Open the sale modal for a given inventory item, optionally pre-filling a price */
+function openSaleModal(inventoryId, suggestedPrice) {
+  const item = inventoryCache.find(i => i.id === inventoryId);
+  if (!item) return showToast('Item not found', 'error');
+  if (Number(item.quantity) <= 0) return showToast('No stock left to sell', 'error');
+
+  activeSaleItem = item;
+  const emoji = PRODUCT_EMOJI[item.productName] || '🌱';
+
+  document.getElementById('sale-emoji').textContent = emoji;
+  document.getElementById('sale-item-name').textContent = item.productName;
+  document.getElementById('sale-item-meta').textContent =
+    `${item.quantity} ${item.unit} in stock · Cost: ${item.purchaseCost.toLocaleString()} RWF/${item.unit}`;
+  document.getElementById('sale-unit-label').textContent = item.unit;
+
+  document.getElementById('sale-qty').value = Math.min(1, item.quantity);
+  document.getElementById('sale-qty').max = item.quantity;
+  document.getElementById('sale-price').value = suggestedPrice ? Math.round(suggestedPrice) : Math.ceil(item.purchaseCost * 1.3);
+  document.getElementById('sale-notes').value = '';
+
+  document.getElementById('sale-form-view').classList.remove('hidden');
+  document.getElementById('sale-success-view').classList.add('hidden');
+  document.getElementById('sale-overlay').classList.remove('hidden');
+
+  updateSaleTotal();
+}
+
+function closeSaleModal() {
+  document.getElementById('sale-overlay').classList.add('hidden');
+  activeSaleItem = null;
+}
+
+/** +/- buttons next to the quantity field, clamped to available stock */
+function adjustSaleQty(delta) {
+  const input = document.getElementById('sale-qty');
+  const max = activeSaleItem ? Number(activeSaleItem.quantity) : Infinity;
+  let val = (parseFloat(input.value) || 0) + delta;
+  val = Math.max(0.01, Math.min(val, max));
+  input.value = val % 1 === 0 ? val : val.toFixed(2);
+  updateSaleTotal();
+}
+
+/** Recalculate total + profit live as the vendor types */
+function updateSaleTotal() {
+  if (!activeSaleItem) return;
+  const qty   = parseFloat(document.getElementById('sale-qty').value) || 0;
+  const price = parseFloat(document.getElementById('sale-price').value) || 0;
+  const max   = Number(activeSaleItem.quantity);
+
+  // Clamp quantity to available stock
+  if (qty > max) document.getElementById('sale-qty').value = max;
+
+  const total  = qty * price;
+  const cost   = qty * activeSaleItem.purchaseCost;
+  const profit = total - cost;
+  const remaining = Math.max(0, max - qty);
+
+  document.getElementById('sale-total-display').textContent = `${total.toLocaleString(undefined,{maximumFractionDigits:0})} RWF`;
+
+  const profitEl = document.getElementById('sale-profit-display');
+  profitEl.textContent = `${profit >= 0 ? 'Profit' : 'Loss'}: ${Math.abs(profit).toLocaleString(undefined,{maximumFractionDigits:0})} RWF`;
+  profitEl.classList.toggle('loss', profit < 0);
+
+  document.getElementById('sale-remaining-display').textContent =
+    `Remaining: ${remaining % 1 === 0 ? remaining : remaining.toFixed(2)} ${activeSaleItem.unit}`;
+}
+
+/** Confirm and submit the sale */
+async function submitSale() {
+  if (!activeSaleItem) return;
+  const qty   = parseFloat(document.getElementById('sale-qty').value) || 0;
+  const price = parseFloat(document.getElementById('sale-price').value) || 0;
+  const notes = document.getElementById('sale-notes').value.trim();
+  const max   = Number(activeSaleItem.quantity);
+
+  if (qty <= 0) return showToast('Enter a quantity greater than 0', 'error');
+  if (qty > max) return showToast(`Only ${max} ${activeSaleItem.unit} available`, 'error');
+  if (price <= 0) return showToast('Enter a valid selling price', 'error');
+
+  const total  = qty * price;
+  const profit = total - (qty * activeSaleItem.purchaseCost);
+  const inventoryId = activeSaleItem.id;
+
+  if (isOnline) {
+    try {
+      await apiCall('POST', '/sales', { inventoryId, quantitySold: qty, sellingPrice: price, notes });
+    } catch (e) {
+      return showToast(e.message, 'error');
+    }
+    // Refresh from server so quantities/status stay accurate
+    await loadInventory();
+    await loadDashboard();
+  } else {
+    // Demo mode: deduct locally and log the sale
+    const idx = inventoryCache.findIndex(i => i.id === inventoryId);
+    if (idx !== -1) {
+      inventoryCache[idx].quantity = Math.round((max - qty) * 100) / 100;
+      if (inventoryCache[idx].quantity <= 0) {
+        inventoryCache.splice(idx, 1); // sold out — remove from stock
+      }
+    }
+    recordDemoSale({
+      id: Date.now(), productName: activeSaleItem.productName, unit: activeSaleItem.unit,
+      quantitySold: qty, sellingPrice: price, totalAmount: total, profit, notes,
+      soldAt: new Date().toISOString()
+    });
+    renderDashboard(inventoryCache);
+  }
+
+  // Show success state inside the modal
+  document.getElementById('sale-form-view').classList.add('hidden');
+  document.getElementById('sale-success-view').classList.remove('hidden');
+  document.getElementById('sale-success-sub').textContent =
+    `${qty} ${activeSaleItem.unit} of ${activeSaleItem.productName} at ${price.toLocaleString()} RWF/${activeSaleItem.unit}`;
+  document.getElementById('sale-success-total').textContent = total.toLocaleString(undefined,{maximumFractionDigits:0});
+  document.getElementById('sale-success-profit').textContent = profit.toLocaleString(undefined,{maximumFractionDigits:0});
+
+  showToast('Sale recorded ✅', 'success');
+}
+
+// ── Demo-mode sales log (localStorage) ─────────────────────────
+
+function recordDemoSale(sale) {
+  salesHistory.unshift(sale);
+  try {
+    const stored = JSON.parse(localStorage.getItem(DEMO_SALES_KEY) || '[]');
+    stored.unshift(sale);
+    localStorage.setItem(DEMO_SALES_KEY, JSON.stringify(stored.slice(0, 100)));
+  } catch {}
+}
+
+function loadDemoSalesFromStorage() {
+  try { salesHistory = JSON.parse(localStorage.getItem(DEMO_SALES_KEY) || '[]'); }
+  catch { salesHistory = []; }
+}
+
+/** Aggregate sales (online or demo) for the Reports screen */
+async function loadSalesReport() {
+  let sales;
+  if (isOnline) {
+    try { sales = await apiCall('GET', '/sales'); } catch { sales = []; }
+  } else {
+    sales = salesHistory;
+  }
+  renderSalesReport(sales);
+}
+
+function renderSalesReport(sales) {
+  const totalRevenue = sales.reduce((sum, s) => sum + (s.totalAmount ?? (s.quantitySold * s.sellingPrice)), 0);
+  const totalProfit  = sales.reduce((sum, s) => sum + (s.profit ?? 0), 0);
+
+  document.getElementById('rep-revenue').textContent = totalRevenue.toLocaleString(undefined,{maximumFractionDigits:0});
+  document.getElementById('rep-profit').textContent  = totalProfit.toLocaleString(undefined,{maximumFractionDigits:0});
+  document.getElementById('rep-recs').textContent     = sales.length + ' sales';
+
+  // Revenue-by-product bars, now driven by actual sales rather than stock quantity
+  const groups = {};
+  sales.forEach(s => {
+    groups[s.productName] = (groups[s.productName] || 0) + (s.totalAmount ?? s.quantitySold * s.sellingPrice);
+  });
+  const sorted = Object.entries(groups).sort((a,b) => b[1]-a[1]).slice(0, 5);
+  const container = document.getElementById('rep-bars');
+
+  if (!sorted.length) {
+    container.innerHTML = '<div class="empty-state" style="padding:20px"><div class="empty-icon">💰</div><div class="empty-sub">No sales recorded yet — record your first sale to see revenue here.</div></div>';
+  } else {
+    const max = sorted[0][1];
+    const colors = ['#52B788','#D4A017','#52B788','#52B788','#C17A3A'];
+    container.innerHTML = sorted.map(([name, revenue], i) => {
+      const emoji = PRODUCT_EMOJI[name] || '🌱';
+      const pct = Math.round(revenue / max * 100);
+      return `<div class="rbar-row">
+        <div class="rbar-name">${emoji} ${name.split(' ')[0]}</div>
+        <div class="rbar-track"><div class="rbar-fill" style="width:${pct}%; background:${colors[i]}"></div></div>
+        <div class="rbar-val">${revenue.toLocaleString(undefined,{maximumFractionDigits:0})} RWF</div>
+      </div>`;
+    }).join('');
+  }
+
+  // Recent sales list
+  const historyContainer = document.getElementById('sales-history-list');
+  if (!historyContainer) return;
+  if (!sales.length) {
+    historyContainer.innerHTML = '<div class="empty-state" style="padding:16px"><div class="empty-sub">No sales yet</div></div>';
+    return;
+  }
+  historyContainer.innerHTML = sales.slice(0, 8).map(s => {
+    const emoji = PRODUCT_EMOJI[s.productName] || '🌱';
+    const total = s.totalAmount ?? (s.quantitySold * s.sellingPrice);
+    const profit = s.profit ?? null;
+    const date = new Date(s.soldAt || s.sold_at || Date.now()).toLocaleDateString('en-RW', { day:'numeric', month:'short' });
+    return `<div class="factor-row">
+      <div class="factor-icon">${emoji}</div>
+      <div class="factor-name">${s.productName} — ${s.quantitySold} ${s.unit || ''} <span style="color:var(--text-muted); font-weight:400;">(${date})</span></div>
+      <div class="factor-val ${profit !== null && profit < 0 ? 'fv-neg' : 'fv-pos'}">${total.toLocaleString(undefined,{maximumFractionDigits:0})} RWF</div>
+    </div>`;
+  }).join('');
+}
+
+
+
+function showScreen(name, tabEl) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.stab').forEach(t => t.classList.remove('active'));
+  document.getElementById('screen-' + name).classList.add('active');
+  if (tabEl) tabEl.classList.add('active');
+  if (name === 'inventory') loadInventory();
+  if (name === 'price')     renderPriceSelector();
+  if (name === 'reports')   loadSalesReport();
+  if (name === 'market')    loadMarketConditions();
+}
+
+function setNav(el) {
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  el.classList.add('active');
+}
+
+// ══════════════════════════════════════════════════════════════
+//  TOAST
+// ══════════════════════════════════════════════════════════════
+
+function showToast(msg, type = '') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (type ? ' ' + type : '');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// ══════════════════════════════════════════════════════════════
+//  PWA: INSTALLATION
+// ══════════════════════════════════════════════════════════════
+
+let deferredInstallEvent = null;
+const INSTALL_DISMISS_KEY = 'agriprice_install_dismissed';
+
+/** Detect platform helpers */
+function isStandalone() {
+  return window.matchMedia('(display-mode: standalone)').matches
+      || window.navigator.standalone === true; // iOS Safari
+}
+function isIos() {
+  return /iphone|ipad|ipod/i.test(window.navigator.userAgent);
+}
+
+/** Register the service worker (enables offline support + installability) */
+function registerServiceWorker() {
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./service-worker.js')
+      .catch(err => console.warn('Service worker registration failed:', err));
+  }
+}
+
+/** Chrome/Android fires this when the app becomes installable */
+window.addEventListener('beforeinstallprompt', (event) => {
+  event.preventDefault();
+  deferredInstallEvent = event;
+  maybeShowInstallBanner();
+});
+
+/** Decide whether to show our custom install banner */
+function maybeShowInstallBanner() {
+  if (isStandalone()) return; // already installed
+  if (localStorage.getItem(INSTALL_DISMISS_KEY)) return; // user dismissed before
+  if (!authToken && !currentUser) return; // wait until logged in (don't clutter auth screen)
+
+  if (deferredInstallEvent || isIos()) {
+    document.getElementById('install-banner').classList.remove('hidden');
+  }
+}
+
+/** "Install" tapped */
+async function handleInstallClick() {
+  if (deferredInstallEvent) {
+    deferredInstallEvent.prompt();
+    const { outcome } = await deferredInstallEvent.userChoice;
+    deferredInstallEvent = null;
+    document.getElementById('install-banner').classList.add('hidden');
+    if (outcome === 'accepted') showToast('AgriPrice AI installed! 🎉', 'success');
+  } else if (isIos()) {
+    document.getElementById('install-banner').classList.add('hidden');
+    document.getElementById('ios-sheet-overlay').classList.remove('hidden');
+  }
+}
+
+/** "Not now" tapped — remember choice for this device */
+function dismissInstallBanner() {
+  document.getElementById('install-banner').classList.add('hidden');
+  localStorage.setItem(INSTALL_DISMISS_KEY, '1');
+}
+
+function closeIosSheet() {
+  document.getElementById('ios-sheet-overlay').classList.add('hidden');
+}
+
+/** Hide banner automatically once the app is installed */
+window.addEventListener('appinstalled', () => {
+  document.getElementById('install-banner').classList.add('hidden');
+  deferredInstallEvent = null;
+});
+
+
+
+(async function init() {
+  registerServiceWorker();
+  await checkBackend();
+  // If already logged in (token in localStorage), go straight to app
+  if (authToken && currentUser) {
+    enterApp();
+  }
+})();
+</script>
+</body>
+</html>
